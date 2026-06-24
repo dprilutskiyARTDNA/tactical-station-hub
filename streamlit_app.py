@@ -105,19 +105,66 @@ def generate_vault_evidence():
     ]
     return pd.DataFrame(evidence)
 
+@st.cache_data
+def generate_inmate_data():
+    inmates = [
+        {
+            "Inmate Name": "Marcus Vance",
+            "Booking ID": "BKG-2026-401",
+            "Primary Crime": "Commercial Burglary",
+            "Sentence": "48 Months",
+            "Time Served": "14 Months",
+            "Linked Investigation ID": "2026-CR-3312",
+            "Known Affiliation": "Syndicate Logistics Wing",
+            "Allies": ["Julian Vance", "Sean Miller"],
+            "Separation Required From": "Julian Vance",
+            "Past Joint Offenses": "2024 Commercial Heist - Convicted",
+            "Severity": "Violent Record"
+        },
+        {
+            "Inmate Name": "Julian Vance",
+            "Booking ID": "BKG-2026-552",
+            "Primary Crime": "Assault with Deadly Weapon",
+            "Sentence": "60 Months",
+            "Time Served": "1 Month (New Booking)",
+            "Linked Investigation ID": "2026-CR-7781",
+            "Known Affiliation": "Independent Enforcement",
+            "Allies": ["Marcus Vance"],
+            "Separation Required From": "Marcus Vance",
+            "Past Joint Offenses": "2024 Commercial Heist - Convicted",
+            "Severity": "Violent Record"
+        },
+        {
+            "Inmate Name": "Sean Miller",
+            "Booking ID": "BKG-2025-881",
+            "Primary Crime": "Narcotics Distribution",
+            "Sentence": "36 Months",
+            "Time Served": "22 Months",
+            "Linked Investigation ID": "2026-CR-9041",
+            "Known Affiliation": "None",
+            "Allies": ["Marcus Vance"],
+            "Separation Required From": "None",
+            "Past Joint Offenses": "None",
+            "Severity": "Non-Violent Record"
+        }
+    ]
+    return pd.DataFrame(inmates)
+
 # Load data assets
 df_cdr = generate_cdr_data()
 df_shift = generate_shift_data()
 dict_cases = generate_master_cases()
 df_evidence = generate_vault_evidence()
+df_inmates = generate_inmate_data()
 
 # ==========================================
 # INTERFACE NAVIGATION TABS
 # ==========================================
-tab1, tab2, tab3 = st.tabs([
+tab1, tab2, tab3, tab4 = st.tabs([
     "📞 CDR Phone Log Analyzer", 
     "🚨 Shift Briefing Dashboard", 
-    "📂 Case Files & Evidence Vault"
+    "📂 Case Files & Evidence Vault",
+    "⛓️ Inmate Intel & Separation Matrix"
 ])
 
 # ---- TAB 1: CDR ANALYZER ----
@@ -156,10 +203,7 @@ with tab3:
     st.header("Case File Desk & Master Evidence Storage")
     st.markdown("Select an active Case ID below to open the complete tactical master dossier, view the scene significance, and trace asset coordinates inside the evidence room.")
     
-    # Selection box to simulate clicking into a case file
     selected_case_id = st.selectbox("🗂️ Select Active Case File to Open:", list(dict_cases.keys()))
-    
-    # Pull metadata for the chosen case
     case_meta = dict_cases[selected_case_id]
     
     st.markdown("---")
@@ -174,14 +218,49 @@ with tab3:
         st.subheader("⚠️ Investigation Significance")
         st.info(case_meta['Significance'])
         
-    # Filter itemized evidence belonging ONLY to this case
     st.subheader("📦 Recovered Evidence & Storage Coordinates")
     filtered_evidence = df_evidence[df_evidence["Case ID"] == selected_case_id]
     
-    # Check if any item lacks chain verification within this specific file
     if not filtered_evidence["Chain Verified"].all():
         st.warning("⚠️ CRITICAL SECURITY WARNING: One or more assets inside this file are awaiting final Chain-of-Custody validation.")
         
     display_cols = ["Item Code", "Type", "Significance", "Vault Location", "Chain Verified"]
     st.dataframe(filtered_evidence[display_cols], use_container_width=True, hide_index=True)
+
+# ---- TAB 4: INMATE INTEL & SEPARATION MATRIX ----
+with tab4:
+    st.header("Jail Population Intelligence & Housing Security Matrix")
+    st.markdown("Monitors current inmates, highlights links to unverified evidence investigations, and automatically triggers physical separation alerts for linked co-defendants.")
     
+    # Identify which cases have unverified items in the evidence room
+    unverified_cases = df_evidence[df_evidence["Chain Verified"] == False]["Case ID"].unique()
+    
+    for _, inmate in df_inmates.iterrows():
+        with st.container():
+            st.markdown(f"### 👤 Inmate: {inmate['Inmate Name']} ({inmate['Booking ID']})")
+            
+            col_left, col_right = st.columns(2)
+            with col_left:
+                st.write(f"**Primary Charge:** {inmate['Primary Crime']} ({inmate['Severity']})")
+                st.write(f"**Sentence:** {inmate['Sentence']} | **Served:** {inmate['Time Served']}")
+                st.write(f"**Known Affiliation:** `{inmate['Known Affiliation']}`")
+                st.write(f"**Documented Allies:** {', '.join(inmate['Allies'])}")
+            
+            with col_right:
+                st.write(f"**Linked Case File:** `{inmate['Linked Investigation ID']}`")
+                
+                # Dynamic cross-referencing logic for unverified evidence flags
+                if inmate['Linked Investigation ID'] in unverified_cases:
+                    st.error("⚠️ INVESTIGATION FLAG: Inmate linked directly to an active case with flagged/unverified physical evidence.")
+                else:
+                    st.success("✅ Evidence Tracking Normal: No active chain vulnerabilities detected for this subject.")
+            
+            # Separation Safety Alert Layer
+            if inmate['Separation Required From'] != "None":
+                st.warning(f"🚫 **CRITICAL SEPARATION ORDER REQUIRED:** Must keep physically isolated from **{inmate['Separation Required From']}**.")
+                with st.expander("🔗 View Conflict Profile & Connection Intelligence"):
+                    st.write(f"**Connection Profile:** {inmate['Inmate Name']} and {inmate['Separation Required From']} have a documented joint operational history.")
+                    st.write(f"**Past Case Record:** {inmate['Past Joint Offenses']}")
+                    st.write("**Housing Directive:** High risk of retaliation or co-defendant coordination. Maintain complete cell-block separation.")
+            
+            st.markdown("---")
