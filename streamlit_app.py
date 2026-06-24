@@ -9,7 +9,30 @@ st.title("🛡️ Station Intelligence & Operations Hub")
 st.caption("Civilian Analyst Tactical Framework Engine")
 
 # ==========================================
-# MOCK DATA GENERATION GENERATORS
+# SIDEBAR: OPERATIONS HELP & ORGANIZATION TOOL
+# ==========================================
+with st.sidebar:
+    st.header("📋 Analyst Help & Reference Desk")
+    st.markdown("Use this quick reference panel to maintain organizational protocols during cross-referencing.")
+    
+    with st.expander("🔍 CDR Processing Quick Guide"):
+        st.write("""
+        1. **Isolate Targets:** Use the duration filter to isolate brief dropped calls or long stakeout contacts.
+        2. **Night Logic:** Toggle Late-Night Calls to identify suspect operational windows.
+        """)
+    
+    with st.expander("📦 Evidence Vault Codes & Sectors"):
+        st.write("""
+        * **Sector A:** Narcotics / Raw Chemistry Lockers.
+        * **Sector B:** High-Value Hardware, Firearm Racks, Ballistics.
+        * **Sector C:** Digital Media Storage, Cell Dumps, Hard Drives.
+        * **Sector D:** Paper Ledger Archives, Financial Documents.
+        """)
+        
+    st.info("💡 Tip: When reviewing a Case File in Tab 3, the Evidence Location column shows the exact secure vault path.")
+
+# ==========================================
+# DATA GENERATION GENERATORS
 # ==========================================
 @st.cache_data
 def generate_cdr_data():
@@ -45,19 +68,48 @@ def generate_shift_data():
     return pd.DataFrame(incidents)
 
 @st.cache_data
-def generate_evidence_data():
+def generate_master_cases():
+    cases = {
+        "2026-CR-9041": {
+            "Scene Name": "Reseda Grand Theft Scene",
+            "Crime Scene Address": "18100 Reseda Blvd, Northridge",
+            "Date Logged": "2026-06-21",
+            "Lead Investigator": "Det. Miller",
+            "Significance": "Primary entry point for stolen fleet luxury vehicle rings across the SFV pipeline."
+        },
+        "2026-CR-3312": {
+            "Scene Name": "Ventura Blvd Commercial Burglary",
+            "Crime Scene Address": "5500 Ventura Blvd, Tarzana",
+            "Date Logged": "2026-06-22",
+            "Lead Investigator": "Sgt. Davis",
+            "Significance": "Front business vault breach. Physical accounting ledgers recovered contain dark-money transactions."
+        },
+        "2026-CR-7781": {
+            "Scene Name": "Vanowen St Assault & Intercept",
+            "Crime Scene Address": "19600 Vanowen St, Reseda",
+            "Date Logged": "2026-06-23",
+            "Lead Investigator": "Off. Lopez",
+            "Significance": "Tactical enforcement action following a high-speed vehicle tracking sequence."
+        }
+    }
+    return cases
+
+@st.cache_data
+def generate_vault_evidence():
     evidence = [
-        {"Case ID": "2026-CR-9041", "Item Type": "Digital Media (Cell Dump)", "Officer": "Det. Miller", "Chain Verified": True},
-        {"Case ID": "2026-CR-9041", "Item Type": "Firearm (9mm Glock)", "Officer": "Det. Miller", "Chain Verified": True},
-        {"Case ID": "2026-CR-3312", "Item Type": "Financial Ledger (Physical)", "Officer": "Sgt. Davis", "Chain Verified": False},
-        {"Case ID": "2026-CR-7781", "Item Type": "Narcotics (Methamphetamine)", "Officer": "Off. Lopez", "Chain Verified": True}
+        {"Case ID": "2026-CR-9041", "Item Code": "EVD-01", "Type": "Digital Media (Cell Dump)", "Significance": "Contains encryption keys used to bypass modern ECU security modules.", "Vault Location": "Sector C, Shelf 2, Bin 12", "Chain Verified": True},
+        {"Case ID": "2026-CR-9041", "Item Code": "EVD-02", "Type": "Firearm (9mm Glock)", "Significance": "Recovered from glovebox of vehicle. Sent to ballistics cross-referencing.", "Vault Location": "Sector B, Rack 04", "Chain Verified": True},
+        {"Case ID": "2026-CR-3312", "Item Code": "EVD-03", "Type": "Financial Ledger (Physical)", "Significance": "Handwritten payout sheets linking local storefront operations.", "Vault Location": "Sector D, Drawer 09", "Chain Verified": False},
+        {"Case ID": "2026-CR-7781", "Item Code": "EVD-04", "Type": "Narcotics (Methamphetamine)", "Significance": "High purity wholesale packaging distribution items.", "Vault Location": "Sector A, Lockbox 88", "Chain Verified": True},
+        {"Case ID": "2026-CR-9041", "Item Code": "EVD-05", "Type": "Tuning Laptop / OBD Cable", "Significance": "Discovered running firmware flashes modifying vehicle immobilizers.", "Vault Location": "Sector C, Shelf 1, Bin 05", "Chain Verified": True}
     ]
     return pd.DataFrame(evidence)
 
 # Load data assets
 df_cdr = generate_cdr_data()
 df_shift = generate_shift_data()
-df_evidence = generate_evidence_data()
+dict_cases = generate_master_cases()
+df_evidence = generate_vault_evidence()
 
 # ==========================================
 # INTERFACE NAVIGATION TABS
@@ -65,13 +117,13 @@ df_evidence = generate_evidence_data()
 tab1, tab2, tab3 = st.tabs([
     "📞 CDR Phone Log Analyzer", 
     "🚨 Shift Briefing Dashboard", 
-    "📦 Evidence & Case Tracker"
+    "📂 Case Files & Evidence Vault"
 ])
 
 # ---- TAB 1: CDR ANALYZER ----
 with tab1:
     st.header("Call-Detail Record Processing")
-    st.markdown("Automates parsing raw cellular carrier metadata logs to identify high-frequency targets and link networks.")
+    st.markdown("Automates parsing raw cellular carrier metadata logs to identify high-frequency targets.")
     
     col1, col2 = st.columns([1, 3])
     with col1:
@@ -96,21 +148,40 @@ with tab2:
     st.markdown("Compiles tactical hotspot information to brief outgoing patrol units during roll-call changes.")
     
     cat_filter = st.selectbox("Filter Logs by Incident Type", ["All"] + list(df_shift["Category"].unique()))
-    
     display_shift = df_shift if cat_filter == "All" else df_shift[df_shift["Category"] == cat_filter]
-    
     st.dataframe(display_shift, use_container_width=True)
 
-# ---- TAB 3: EVIDENCE TRACKER ----
+# ---- TAB 3: CASE FILES & EVIDENCE VAULT ----
 with tab3:
-    st.header("Chain of Custody Verification")
-    st.markdown("Maintains logging compliance records for incoming physical and digital evidence entries.")
+    st.header("Case File Desk & Master Evidence Storage")
+    st.markdown("Select an active Case ID below to open the complete tactical master dossier, view the scene significance, and trace asset coordinates inside the evidence room.")
     
-    show_unverified = st.checkbox("Flag Items Awaiting Chain-of-Custody Verification")
+    # Selection box to simulate clicking into a case file
+    selected_case_id = st.selectbox("🗂️ Select Active Case File to Open:", list(dict_cases.keys()))
     
-    display_evidence = df_evidence
-    if show_unverified:
-        display_evidence = df_evidence[df_evidence["Chain Verified"] == False]
-        st.error("ATTENTION: Found items with unverified chains of custody.")
+    # Pull metadata for the chosen case
+    case_meta = dict_cases[selected_case_id]
+    
+    st.markdown("---")
+    c1, c2 = st.columns(2)
+    with c1:
+        st.subheader(f"📁 Dossier: {case_meta['Scene Name']}")
+        st.write(f"**Case ID:** `{selected_case_id}`")
+        st.write(f"**Primary Scene Location:** {case_meta['Crime Scene Address']}")
+        st.write(f"**Date Logged:** {case_meta['Date Logged']}")
+        st.write(f"**Assigned Lead Investigator:** {case_meta['Lead Investigator']}")
+    with c2:
+        st.subheader("⚠️ Investigation Significance")
+        st.info(case_meta['Significance'])
         
-    st.table(display_evidence)
+    # Filter itemized evidence belonging ONLY to this case
+    st.subheader("📦 Recovered Evidence & Storage Coordinates")
+    filtered_evidence = df_evidence[df_evidence["Case ID"] == selected_case_id]
+    
+    # Check if any item lacks chain verification within this specific file
+    if not filtered_evidence["Chain Verified"].all():
+        st.warning("⚠️ CRITICAL SECURITY WARNING: One or more assets inside this file are awaiting final Chain-of-Custody validation.")
+        
+    display_cols = ["Item Code", "Type", "Significance", "Vault Location", "Chain Verified"]
+    st.dataframe(filtered_evidence[display_cols], use_container_width=True, hide_index=True)
+    
